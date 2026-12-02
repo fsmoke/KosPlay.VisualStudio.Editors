@@ -12,6 +12,10 @@ KosPlay Editors provides advanced value editors for C++ projects.
 - Visual Studio for Linux: support for Makefile projects.
 - Visual Studio for Linux: support for C++ remote pre-build and post-build steps.
 - And more.
+- Version 1.0.1: 
+	- Word wrap functionality has been released 
+	- The Escape key now closes the window
+	- Viewing of non-printable symbols has been released
 
 ![KosPlay Editors preview](Assets/preview.png)
 
