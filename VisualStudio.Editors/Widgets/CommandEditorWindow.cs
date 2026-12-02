@@ -46,6 +46,7 @@ namespace KosPlay.VisualStudio.Editors
 
             this.macros = macros;
             AutoScaleMode = AutoScaleMode.Font;
+            KeyPreview = true;
             Text = title ?? string.Empty;
             Icon = (Icon)Properties.Resources.ResourceManager.GetObject("logo_icon");
             ClientSize = new Size(1200, 800);
@@ -80,6 +81,27 @@ namespace KosPlay.VisualStudio.Editors
             toolbar.Items.Add(syntaxSelector);
             toolbar.Items.Add(new ToolStripSeparator());
             var resources = Properties.Resources.ResourceManager;
+            var nonPrintableToggleButton = new ToolStripButton
+            {
+                Name = "nonPrintableToggleButton",
+                Text = "View non-printable",
+                ToolTipText = "View non-printable",
+                DisplayStyle = ToolStripItemDisplayStyle.Image,
+                Image = (Image)resources.GetObject("pilcrow"),
+                CheckOnClick = true
+            };
+            var wordWrapToggleButton = new ToolStripButton
+            {
+                Name = "wordWrapToggleButton",
+                Text = "Word wrap",
+                ToolTipText = "Word wrap",
+                DisplayStyle = ToolStripItemDisplayStyle.Image,
+                Image = (Image)resources.GetObject("word_wrap"),
+                CheckOnClick = true
+            };
+            toolbar.Items.Add(nonPrintableToggleButton);
+            toolbar.Items.Add(wordWrapToggleButton);
+            toolbar.Items.Add(new ToolStripSeparator());
             previewToggleButton = new ToolStripButton
             {
                 Name = "previewToggleButton",
@@ -125,6 +147,22 @@ namespace KosPlay.VisualStudio.Editors
             previewEditor = CreateEditor(true);
             previewHighlighter = new MacroAwareHighlighter(previewEditor) { CopyFoldLevels = false };
             components.Add(previewHighlighter);
+            nonPrintableToggleButton.CheckedChanged += (sender, e) =>
+            {
+                foreach (Scintilla control in new[] { editor, previewEditor })
+                {
+                    control.ViewWhitespace = nonPrintableToggleButton.Checked
+                        ? WhitespaceMode.VisibleAlways : WhitespaceMode.Invisible;
+                    control.ViewEol = nonPrintableToggleButton.Checked;
+                }
+                SynchronizePreviewScroll();
+            };
+            wordWrapToggleButton.CheckedChanged += (sender, e) =>
+            {
+                foreach (Scintilla control in new[] { editor, previewEditor })
+                    control.WrapMode = wordWrapToggleButton.Checked ? WrapMode.Word : WrapMode.None;
+                SynchronizePreviewScroll();
+            };
             ConfigureAutoCompletion();
             ConfigureLayout(toolbar, macros);
             ConfigurePreview();
@@ -147,6 +185,36 @@ namespace KosPlay.VisualStudio.Editors
             UpdatePreview();
             UpdateLineNumberWidth();
             Shown += (sender, e) => editor.Focus();
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if ((keyData & Keys.KeyCode) == Keys.Escape)
+            {
+                HandleEscape();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Escape)
+            {
+                HandleEscape();
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                return;
+            }
+            base.OnKeyDown(e);
+        }
+
+        private void HandleEscape()
+        {
+            if (syntaxSelector.ComboBox.DroppedDown)
+                syntaxSelector.ComboBox.DroppedDown = false;
+            else
+                CancelButton?.PerformClick();
         }
 
         protected override bool ProcessDialogKey(Keys keyData)
@@ -178,13 +246,7 @@ namespace KosPlay.VisualStudio.Editors
                     e.Handled = true;
                     e.SuppressKeyPress = true;
                 }
-                else if (e.KeyCode == Keys.Escape)
-                {
-                    zoomSelector.Text = FormatZoomPercent();
-                    e.Handled = true;
-                    e.SuppressKeyPress = true;
-                    editor.Focus();
-                }
+
             };
             editor.ZoomChanged += EditorZoomChanged;
             previewEditor.ZoomChanged += EditorZoomChanged;
@@ -554,14 +616,7 @@ namespace KosPlay.VisualStudio.Editors
 
         private void EditorKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.KeyCode == Keys.Escape && editor.AutoCActive)
-            {
-                editor.AutoCCancel();
-                ResetMacroCompletion();
-                e.Handled = true;
-                e.SuppressKeyPress = true;
-                return;
-            }
+
             if (e.KeyData == (Keys.Control | Keys.Space))
             {
                 ShowAutoCompletion(true);

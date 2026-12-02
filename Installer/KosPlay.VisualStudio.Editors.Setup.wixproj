@@ -1,5 +1,6 @@
 <Project Sdk="WixToolset.Sdk/5.0.2">
   <PropertyGroup>
+    <Version>1.0.1</Version>
     <OutputName>KosPlay.VisualStudio.Editors.VS18</OutputName>
     <InstallerPlatform>x64</InstallerPlatform>
     <OutputPath>bin\$(Configuration)\</OutputPath>
